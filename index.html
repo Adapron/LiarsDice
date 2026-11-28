@@ -389,6 +389,24 @@
                 background: linear-gradient(45deg, #f56565, #e53e3e) !important;
             }
 
+            .kickBtn {
+                background: linear-gradient(45deg, #f56565, #e53e3e);
+                color: white;
+                border: none;
+                padding: 8px 16px;
+                margin-top: 12px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.3s ease;
+            }
+
+            .kickBtn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(245, 101, 101, 0.4);
+            }
+
             /* Responsive design */
             @media (max-width: 768px) {
                 .player-list {
@@ -631,6 +649,7 @@
                 <div class="player-name"></div>
                 <img class="player-avatar" src="" alt="Avatar">
                 <div class="player-dice"></div>
+                <button class="kickBtn" style="display:none;">🚫 Kick</button>
             </div>
         </div>
         <div id="persistentImages" style="display:none;">
@@ -779,6 +798,14 @@
 
                 if (thisYou) {
                     playerElem.classList.add("you");
+                }
+
+                const kickBtn = playerElem.querySelector(".kickBtn");
+                if (isHost && !thisYou) {
+                    kickBtn.style.display = "inline-block";
+                    kickBtn.addEventListener("click", () => kickPlayer(player.uuid));
+                } else {
+                    kickBtn.style.display = "none";
                 }
 
                 // Add player animation class if rolling
@@ -970,6 +997,12 @@
             if (conn){
             }
 
+            if (data.type === "kicked") {
+                alert("You have been kicked from the room.");
+                window.location.reload();
+                return;
+            }
+
             if (data.type == "joined") {
                 myUUID = data.uuid;
                 return;
@@ -1082,6 +1115,25 @@
         }
         function shufflePlayers() {
             playersInRoom = shuffle(playersInRoom);
+            broadcastUserData();
+        }
+        function kickPlayer(targetUUID) {
+            if (!isHost) {
+                return;
+            }
+            const player = playersInRoom.find(p => p.uuid === targetUUID);
+            if (!player) {
+                return;
+            }
+            if (player.connection) {
+                try {
+                    player.connection.send({type: "kicked"});
+                } catch (e) {
+                    console.error("Failed to notify kicked player:", e);
+                }
+                player.connection.close();
+            }
+            playersInRoom = playersInRoom.filter(p => p.uuid !== targetUUID);
             broadcastUserData();
         }
         function gainDice() {
